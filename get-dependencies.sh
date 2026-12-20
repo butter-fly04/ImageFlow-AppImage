@@ -6,24 +6,45 @@ ARCH=$(uname -m)
 
 echo "Installing package dependencies..."
 echo "---------------------------------------------------------------"
-# pacman -Syu --noconfirm PACKAGESHERE
+pacman -Syu --noconfirm \
+	base-devel         \
+	desktop-file-utils \
+	ffmpeg             \
+	gettext            \
+	git                \
+	glib2              \
+	gst-libav          \
+	gst-plugins-bad    \
+	gst-plugins-base   \
+	gst-plugins-good   \
+	gst-plugins-ugly   \
+	gstreamer          \
+	gtk4               \
+	hicolor-icon-theme \
+	libadwaita         \
+	librsvg            \
+	meson              \
+	ninja              \
+	pkgconf            \
+	python             \
+	python-gobject
 
 echo "Installing debloated packages..."
 echo "---------------------------------------------------------------"
 get-debloated-pkgs --add-common --prefer-nano
 
-# Comment this out if you need an AUR package
-#make-aur-package PACKAGENAME
+echo "Building ImageFlow from source..."
+echo "---------------------------------------------------------------"
+git clone https://github.com/GS90/ImageFlow ./ImageFlow
+(
+	cd ./ImageFlow
 
-# If the application needs to be manually built that has to be done down here
+	git fetch --tags origin
+	TAG=$(git tag --sort=-v:refname | grep -viE 'rc|alpha|beta|pre' | head -1)
+	git checkout "$TAG"
+	echo "${TAG#v}" > ~/version
 
-# if you also have to make nightly releases check for DEVEL_RELEASE = 1
-#
-# if [ "${DEVEL_RELEASE-}" = 1 ]; then
-# 	nightly build steps
-# else
-# 	regular build steps
-# fi
-
-# Note that when building manually, you want to output the version of the
-# application to a ~/version file and remove VERSION from make-appimage.sh
+	meson setup build --prefix=/usr --libdir=lib --buildtype=release
+	meson compile -C build
+	meson install -C build
+)
